@@ -1,5 +1,11 @@
 package io.github.marcinandrzejczyk.toolshop.pages.checkout;
 
+import io.github.marcinandrzejczyk.toolshop.data.PaymentDetails;
+import io.github.marcinandrzejczyk.toolshop.data.PaymentDetails.BankTransfer;
+import io.github.marcinandrzejczyk.toolshop.data.PaymentDetails.BuyNowPayLater;
+import io.github.marcinandrzejczyk.toolshop.data.PaymentDetails.CashOnDelivery;
+import io.github.marcinandrzejczyk.toolshop.data.PaymentDetails.CreditCard;
+import io.github.marcinandrzejczyk.toolshop.data.PaymentDetails.GiftCard;
 import io.github.marcinandrzejczyk.toolshop.pages.BasePage;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -11,24 +17,20 @@ import org.openqa.selenium.support.ui.Select;
 public class PaymentStep extends BasePage {
 
     private static final By PAYMENT_METHOD = dataTest("payment-method");
+    private static final By BANK_NAME = dataTest("bank_name");
+    private static final By ACCOUNT_NAME = dataTest("account_name");
+    private static final By ACCOUNT_NUMBER = dataTest("account_number");
+    private static final By CARD_NUMBER = dataTest("credit_card_number");
+    private static final By EXPIRATION_DATE = dataTest("expiration_date");
+    private static final By CVV = dataTest("cvv");
+    private static final By CARD_HOLDER = dataTest("card_holder_name");
+    private static final By MONTHLY_INSTALLMENTS = dataTest("monthly_installments");
+    private static final By GIFT_CARD_NUMBER = dataTest("gift_card_number");
+    private static final By VALIDATION_CODE = dataTest("validation_code");
     private static final By FINISH = dataTest("finish");
     private static final By PAYMENT_SUCCESS = dataTest("payment-success-message");
     private static final By ORDER_CONFIRMATION = By.id("order-confirmation");
     private static final Pattern INVOICE_NUMBER = Pattern.compile("invoice number is (\\S+?)\\.?$");
-
-    public enum PaymentMethod {
-        BANK_TRANSFER("bank-transfer"),
-        CASH_ON_DELIVERY("cash-on-delivery"),
-        CREDIT_CARD("credit-card"),
-        BUY_NOW_PAY_LATER("buy-now-pay-later"),
-        GIFT_CARD("gift-card");
-
-        private final String value;
-
-        PaymentMethod(String value) {
-            this.value = value;
-        }
-    }
 
     public PaymentStep(WebDriver driver) {
         super(driver);
@@ -39,8 +41,29 @@ public class PaymentStep extends BasePage {
         return this;
     }
 
-    public PaymentStep payWith(PaymentMethod method) {
-        new Select(waitForVisible(PAYMENT_METHOD)).selectByValue(method.value);
+    public PaymentStep payWith(PaymentDetails details) {
+        new Select(waitForVisible(PAYMENT_METHOD)).selectByValue(details.method());
+        switch (details) {
+            case BankTransfer transfer -> {
+                type(BANK_NAME, transfer.bankName());
+                type(ACCOUNT_NAME, transfer.accountName());
+                type(ACCOUNT_NUMBER, transfer.accountNumber());
+            }
+            case CashOnDelivery cash -> {
+            }
+            case CreditCard card -> {
+                type(CARD_NUMBER, card.number());
+                type(EXPIRATION_DATE, card.expirationDate());
+                type(CVV, card.cvv());
+                type(CARD_HOLDER, card.holderName());
+            }
+            case BuyNowPayLater bnpl -> new Select(waitForVisible(MONTHLY_INSTALLMENTS))
+                    .selectByValue(String.valueOf(bnpl.monthlyInstallments()));
+            case GiftCard giftCard -> {
+                type(GIFT_CARD_NUMBER, giftCard.number());
+                type(VALIDATION_CODE, giftCard.validationCode());
+            }
+        }
         click(FINISH);
         waitForVisible(PAYMENT_SUCCESS);
         return this;
