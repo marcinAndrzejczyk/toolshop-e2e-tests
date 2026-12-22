@@ -21,6 +21,9 @@
         <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
     
         <datafaker.version>3.0.0</datafaker.version>
+
+        <rest-assured.version>7.0.1</rest-assured.version>
+        <jackson.version>2.23.1</jackson.version>
     </properties>
 
     <dependencyManagement>
@@ -57,6 +60,24 @@
             <groupId>net.datafaker</groupId>
             <artifactId>datafaker</artifactId>
             <version>${datafaker.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>rest-assured</artifactId>
+            <version>${rest-assured.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-gpath</artifactId>
+            <version>${rest-assured.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
