@@ -1,6 +1,7 @@
 package io.github.marcinandrzejczyk.toolshop.pages;
 
 import io.github.marcinandrzejczyk.toolshop.config.TestConfig;
+import io.github.marcinandrzejczyk.toolshop.pages.checkout.SignInStep;
 import io.github.marcinandrzejczyk.toolshop.support.Prices;
 import java.math.BigDecimal;
 import java.util.List;
@@ -18,6 +19,7 @@ public class CartPage extends BasePage {
     private static final By LINE_PRICE = dataTest("line-price");
     private static final By REMOVE_BUTTON = By.cssSelector("a.btn-danger");
     private static final By CART_TOTAL = dataTest("cart-total");
+    private static final By PROCEED = dataTest("proceed-1");
     private static final By EMPTY_MESSAGE = By.xpath("//p[contains(normalize-space(), 'The cart is empty')]");
 
     public record CartLine(String product, int quantity, BigDecimal unitPrice, BigDecimal lineTotal) {
@@ -60,6 +62,11 @@ public class CartPage extends BasePage {
     public boolean isEmpty() {
         return !driver.findElements(EMPTY_MESSAGE).isEmpty()
                 && driver.findElements(LINE_ROWS).isEmpty();
+    }
+
+    public SignInStep proceedToCheckout() {
+        click(PROCEED);
+        return new SignInStep(driver).waitUntilLoaded();
     }
 
     private WebElement rowFor(String product) {
