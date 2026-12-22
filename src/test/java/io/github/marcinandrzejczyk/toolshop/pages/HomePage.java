@@ -1,6 +1,7 @@
 package io.github.marcinandrzejczyk.toolshop.pages;
 
 import io.github.marcinandrzejczyk.toolshop.config.TestConfig;
+import io.github.marcinandrzejczyk.toolshop.support.Prices;
 import java.math.BigDecimal;
 import java.util.List;
 import org.openqa.selenium.By;
@@ -64,13 +65,18 @@ public class HomePage extends BasePage {
         return this;
     }
 
+    public ProductPage openProduct(String name) {
+        click(By.xpath("//a[.//*[@data-test='product-name' and normalize-space()='" + name + "']]"));
+        return new ProductPage(driver).waitUntilLoaded();
+    }
+
     public List<String> productNames() {
         return texts(PRODUCT_NAMES);
     }
 
     public List<BigDecimal> productPrices() {
         return texts(PRODUCT_PRICES).stream()
-                .map(price -> new BigDecimal(price.replace("$", "")))
+                .map(Prices::parse)
                 .toList();
     }
 
