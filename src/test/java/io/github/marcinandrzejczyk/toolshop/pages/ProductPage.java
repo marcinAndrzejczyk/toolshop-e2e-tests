@@ -1,5 +1,7 @@
 package io.github.marcinandrzejczyk.toolshop.pages;
 
+import io.github.marcinandrzejczyk.toolshop.config.TestConfig;
+import io.github.marcinandrzejczyk.toolshop.data.Product;
 import io.github.marcinandrzejczyk.toolshop.pages.components.NavBar;
 import io.github.marcinandrzejczyk.toolshop.support.Prices;
 import java.math.BigDecimal;
@@ -18,6 +20,11 @@ public class ProductPage extends BasePage {
 
     public ProductPage(WebDriver driver) {
         super(driver);
+    }
+
+    public ProductPage open(Product product) {
+        driver.get(TestConfig.baseUrl() + "/product/" + product.id());
+        return waitUntilLoaded();
     }
 
     public ProductPage waitUntilLoaded() {

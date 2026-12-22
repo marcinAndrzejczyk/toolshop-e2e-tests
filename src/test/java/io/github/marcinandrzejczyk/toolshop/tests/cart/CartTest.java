@@ -2,12 +2,14 @@ package io.github.marcinandrzejczyk.toolshop.tests.cart;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.marcinandrzejczyk.toolshop.api.ToolshopApi;
+import io.github.marcinandrzejczyk.toolshop.data.Product;
 import io.github.marcinandrzejczyk.toolshop.extensions.UiTest;
 import io.github.marcinandrzejczyk.toolshop.pages.CartPage;
 import io.github.marcinandrzejczyk.toolshop.pages.CartPage.CartLine;
-import io.github.marcinandrzejczyk.toolshop.pages.HomePage;
 import io.github.marcinandrzejczyk.toolshop.pages.ProductPage;
 import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.WebDriver;
@@ -15,24 +17,24 @@ import org.openqa.selenium.WebDriver;
 @UiTest
 class CartTest {
 
-    private static final String PRODUCT = "Combination Pliers";
-    private static final String OTHER_PRODUCT = "Slip Joint Pliers";
+    private final ToolshopApi api = new ToolshopApi();
 
     @Test
     @Tag("smoke")
     void addedProductAppearsInCartWithLineTotal(WebDriver driver) {
-        ProductPage product = new HomePage(driver).open()
-                .openProduct(PRODUCT)
+        Product product = api.inStockProducts(1).getFirst();
+
+        ProductPage productPage = new ProductPage(driver).open(product)
                 .setQuantity(2)
                 .addToCart();
-        BigDecimal expectedTotal = product.unitPrice().multiply(BigDecimal.valueOf(2));
+        BigDecimal expectedTotal = productPage.unitPrice().multiply(BigDecimal.valueOf(2));
 
-        assertThat(product.navBar().cartQuantity()).isEqualTo(2);
+        assertThat(productPage.navBar().cartQuantity()).isEqualTo(2);
 
-        CartPage cart = product.navBar().goToCart();
+        CartPage cart = productPage.navBar().goToCart();
 
         assertThat(cart.lines()).singleElement().satisfies(line -> {
-            assertThat(line.product()).isEqualTo(PRODUCT);
+            assertThat(line.product()).isEqualTo(product.name());
             assertThat(line.quantity()).isEqualTo(2);
             assertThat(line.lineTotal()).isEqualByComparingTo(expectedTotal);
         });
@@ -42,8 +44,8 @@ class CartTest {
     @Test
     @Tag("regression")
     void cartTotalIsSumOfLineTotals(WebDriver driver) {
-        new HomePage(driver).open().openProduct(PRODUCT).addToCart();
-        new HomePage(driver).open().openProduct(OTHER_PRODUCT).addToCart();
+        List<Product> products = api.inStockProducts(2);
+        products.forEach(product -> new ProductPage(driver).open(product).addToCart());
 
         CartPage cart = new CartPage(driver).open();
         BigDecimal sumOfLines = cart.lines().stream()
@@ -57,9 +59,10 @@ class CartTest {
     @Test
     @Tag("regression")
     void removingLastProductEmptiesCart(WebDriver driver) {
-        new HomePage(driver).open().openProduct(PRODUCT).addToCart();
+        Product product = api.inStockProducts(1).getFirst();
+        new ProductPage(driver).open(product).addToCart();
 
-        CartPage cart = new CartPage(driver).open().removeLine(PRODUCT);
+        CartPage cart = new CartPage(driver).open().removeLine(product.name());
 
         assertThat(cart.isEmpty()).isTrue();
     }

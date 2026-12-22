@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.marcinandrzejczyk.toolshop.api.ToolshopApi;
 import io.github.marcinandrzejczyk.toolshop.data.Address;
-import io.github.marcinandrzejczyk.toolshop.data.TestUser;
+import io.github.marcinandrzejczyk.toolshop.data.Product;
 import io.github.marcinandrzejczyk.toolshop.extensions.UiTest;
-import io.github.marcinandrzejczyk.toolshop.pages.HomePage;
 import io.github.marcinandrzejczyk.toolshop.pages.LoginPage;
+import io.github.marcinandrzejczyk.toolshop.pages.ProductPage;
 import io.github.marcinandrzejczyk.toolshop.pages.checkout.PaymentStep;
 import io.github.marcinandrzejczyk.toolshop.pages.checkout.PaymentStep.PaymentMethod;
 import org.junit.jupiter.api.Tag;
@@ -17,18 +17,15 @@ import org.openqa.selenium.WebDriver;
 @UiTest
 class CheckoutTest {
 
-    private static final String PRODUCT = "Combination Pliers";
-
     private final ToolshopApi api = new ToolshopApi();
 
     @Test
     @Tag("smoke")
     void registeredUserCanPlaceOrderPaidOnDelivery(WebDriver driver) {
-        TestUser user = api.registerNewUser();
-        new LoginPage(driver).open().loginAs(user);
+        Product product = api.inStockProducts(1).getFirst();
+        new LoginPage(driver).open().loginAs(api.registerNewUser());
 
-        PaymentStep payment = new HomePage(driver).open()
-                .openProduct(PRODUCT)
+        PaymentStep payment = new ProductPage(driver).open(product)
                 .addToCart()
                 .navBar()
                 .goToCart()
