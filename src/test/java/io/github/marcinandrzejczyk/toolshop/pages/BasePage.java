@@ -3,6 +3,7 @@ package io.github.marcinandrzejczyk.toolshop.pages;
 import io.github.marcinandrzejczyk.toolshop.config.TestConfig;
 import java.util.List;
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -16,6 +17,7 @@ public abstract class BasePage {
     protected BasePage(WebDriver driver) {
         this.driver = driver;
         this.wait = new WebDriverWait(driver, TestConfig.timeout());
+        this.wait.ignoring(StaleElementReferenceException.class);
     }
 
     protected static By dataTest(String value) {
