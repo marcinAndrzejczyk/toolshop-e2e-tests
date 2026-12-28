@@ -27,7 +27,7 @@ class CartTest {
         ProductPage productPage = new ProductPage(driver).open(product)
                 .setQuantity(2)
                 .addToCart();
-        BigDecimal expectedTotal = productPage.unitPrice().multiply(BigDecimal.valueOf(2));
+        BigDecimal expectedLineTotal = productPage.unitPrice().multiply(BigDecimal.valueOf(2));
 
         assertThat(productPage.navBar().cartQuantity()).isEqualTo(2);
 
@@ -36,14 +36,15 @@ class CartTest {
         assertThat(cart.lines()).singleElement().satisfies(line -> {
             assertThat(line.product()).isEqualTo(product.name());
             assertThat(line.quantity()).isEqualTo(2);
-            assertThat(line.lineTotal()).isEqualByComparingTo(expectedTotal);
+            assertThat(line.lineTotal()).isEqualByComparingTo(expectedLineTotal);
         });
-        assertThat(cart.total()).isEqualByComparingTo(expectedTotal);
+        assertThat(cart.subtotal()).isEqualByComparingTo(expectedLineTotal);
+        assertThat(cart.total()).isEqualByComparingTo(cart.subtotal().subtract(cart.discounts()));
     }
 
     @Test
     @Tag("regression")
-    void cartTotalIsSumOfLineTotals(WebDriver driver) {
+    void cartTotalIsSubtotalOfLinesMinusDiscounts(WebDriver driver) {
         List<Product> products = api.inStockProducts(2);
         products.forEach(product -> new ProductPage(driver).open(product).addToCart());
 
@@ -53,7 +54,8 @@ class CartTest {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         assertThat(cart.lines()).hasSize(2);
-        assertThat(cart.total()).isEqualByComparingTo(sumOfLines);
+        assertThat(cart.subtotal()).isEqualByComparingTo(sumOfLines);
+        assertThat(cart.total()).isEqualByComparingTo(cart.subtotal().subtract(cart.discounts()));
     }
 
     @Test

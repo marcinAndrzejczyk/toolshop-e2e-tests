@@ -5,6 +5,8 @@ import io.github.marcinandrzejczyk.toolshop.pages.checkout.SignInStep;
 import io.github.marcinandrzejczyk.toolshop.support.Prices;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -18,6 +20,9 @@ public class CartPage extends BasePage {
     private static final By UNIT_PRICE = dataTest("product-price");
     private static final By LINE_PRICE = dataTest("line-price");
     private static final By REMOVE_BUTTON = By.cssSelector("a.btn-danger");
+    private static final By SUBTOTAL = dataTest("cart-subtotal");
+    private static final By DISCOUNT = dataTest("cart-discount");
+    private static final By ECO_DISCOUNT = dataTest("cart-eco-discount");
     private static final By CART_TOTAL = dataTest("cart-total");
     private static final By PROCEED = dataTest("proceed-1");
     private static final By EMPTY_MESSAGE = By.xpath("//p[contains(normalize-space(), 'The cart is empty')]");
@@ -52,6 +57,19 @@ public class CartPage extends BasePage {
         return Prices.parse(waitForVisible(CART_TOTAL).getText());
     }
 
+    public BigDecimal subtotal() {
+        waitForVisible(CART_TOTAL);
+        return amountOf(SUBTOTAL).orElseGet(this::total);
+    }
+
+    public BigDecimal discounts() {
+        waitForVisible(CART_TOTAL);
+        return Stream.of(DISCOUNT, ECO_DISCOUNT)
+                .map(this::amountOf)
+                .flatMap(Optional::stream)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
     public CartPage removeLine(String product) {
         WebElement row = rowFor(product);
         row.findElement(REMOVE_BUTTON).click();
@@ -67,6 +85,13 @@ public class CartPage extends BasePage {
     public SignInStep proceedToCheckout() {
         click(PROCEED);
         return new SignInStep(driver).waitUntilLoaded();
+    }
+
+    private Optional<BigDecimal> amountOf(By locator) {
+        return driver.findElements(locator).stream()
+                .filter(WebElement::isDisplayed)
+                .findFirst()
+                .map(element -> Prices.parse(element.getText().replace("-", "")));
     }
 
     private WebElement rowFor(String product) {

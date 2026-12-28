@@ -7,6 +7,7 @@ import io.github.marcinandrzejczyk.toolshop.support.Prices;
 import java.math.BigDecimal;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
 public class ProductPage extends BasePage {
@@ -16,6 +17,7 @@ public class ProductPage extends BasePage {
     private static final By QUANTITY = dataTest("quantity");
     private static final By INCREASE_QUANTITY = dataTest("increase-quantity");
     private static final By ADD_TO_CART = dataTest("add-to-cart");
+    private static final By OUT_OF_STOCK = dataTest("out-of-stock");
     private static final By SUCCESS_TOAST = By.cssSelector(".toast-success");
 
     public ProductPage(WebDriver driver) {
@@ -54,6 +56,19 @@ public class ProductPage extends BasePage {
         click(ADD_TO_CART);
         waitForVisible(SUCCESS_TOAST);
         return this;
+    }
+
+    public boolean isOutOfStock() {
+        return driver.findElements(OUT_OF_STOCK).stream().anyMatch(WebElement::isDisplayed);
+    }
+
+    public boolean canAddToCart() {
+        return waitForVisible(ADD_TO_CART).isEnabled();
+    }
+
+    public boolean canChangeQuantity() {
+        return waitForVisible(QUANTITY).isEnabled()
+                && waitForVisible(INCREASE_QUANTITY).isEnabled();
     }
 
     public NavBar navBar() {

@@ -62,6 +62,21 @@ public class ToolshopApi {
     }
 
     public List<Product> inStockProducts(int count) {
+        List<Product> products = productsOnFirstPage(true);
+        if (products.size() < count) {
+            throw new IllegalStateException(
+                    "Expected at least " + count + " in-stock products, found " + products.size());
+        }
+        return products.subList(0, count);
+    }
+
+    public Product outOfStockProduct() {
+        return productsOnFirstPage(false).stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No out-of-stock product on the first page"));
+    }
+
+    private List<Product> productsOnFirstPage(boolean inStock) {
         String body = given(spec)
                 .queryParam("page", 1)
         .when()
@@ -73,15 +88,11 @@ public class ToolshopApi {
 
         List<Product> products = new ArrayList<>();
         for (JsonNode product : readTree(body).path("data")) {
-            if (product.path("in_stock").asBoolean() && !product.path("is_rental").asBoolean()) {
+            if (product.path("in_stock").asBoolean() == inStock && !product.path("is_rental").asBoolean()) {
                 products.add(new Product(product.path("id").asText(), product.path("name").asText()));
             }
         }
-        if (products.size() < count) {
-            throw new IllegalStateException(
-                    "Expected at least " + count + " in-stock products, found " + products.size());
-        }
-        return products.subList(0, count);
+        return products;
     }
 
     private static String toJson(Object body) {

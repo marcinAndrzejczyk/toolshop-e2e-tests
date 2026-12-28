@@ -18,6 +18,7 @@ public class HomePage extends BasePage {
     private static final By SEARCH_SUBMIT = dataTest("search-submit");
     private static final By SEARCH_TERM = dataTest("search-term");
     private static final By SORT = dataTest("sort");
+    private static final By NO_RESULTS = dataTest("search_completed");
 
     public enum SortOption {
         NAME_ASC("name,asc"),
@@ -68,6 +69,14 @@ public class HomePage extends BasePage {
     public ProductPage openProduct(String name) {
         click(By.xpath("//a[.//*[@data-test='product-name' and normalize-space()='" + name + "']]"));
         return new ProductPage(driver).waitUntilLoaded();
+    }
+
+    public String noResultsMessage() {
+        return waitForVisible(NO_RESULTS).getText().trim();
+    }
+
+    public boolean hasProducts() {
+        return !driver.findElements(PRODUCT_NAMES).isEmpty();
     }
 
     public List<String> productNames() {
