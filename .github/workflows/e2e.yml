@@ -18,13 +18,44 @@ concurrency:
 
 jobs:
   e2e:
-    name: E2E (practicesoftwaretesting.com)
+    name: E2E (dockerized Toolshop)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       HEADLESS: "true"
+      BASE_URL: http://localhost:4200
+      API_URL: http://localhost:8091
+      COMPOSE: docker compose -f docker-compose.prod.yml
     steps:
       - uses: actions/checkout@v6
+
+      - name: Check out Toolshop
+        uses: actions/checkout@v6
+        with:
+          repository: testsmith-io/practice-software-testing
+          path: toolshop-app
+
+      - name: Start Toolshop
+        working-directory: toolshop-app
+        run: $COMPOSE up --pull missing -d
+
+      - name: Seed database
+        working-directory: toolshop-app
+        run: |
+          for attempt in $(seq 1 60); do
+            if $COMPOSE exec -T laravel-api php artisan migrate:fresh --seed --force; then
+              exit 0
+            fi
+            echo "API container not ready yet (attempt $attempt), retrying in 5s"
+            sleep 5
+          done
+          echo "Database could not be seeded" && exit 1
+
+      - name: Wait for API
+        run: timeout 300 bash -c 'until curl -sf http://localhost:8091/products > /dev/null; do sleep 5; done'
+
+      - name: Wait for UI
+        run: timeout 600 bash -c 'until curl -sf http://localhost:4200 > /dev/null; do sleep 5; done'
 
       - uses: actions/setup-java@v5
         with:
@@ -53,43 +84,7 @@ jobs:
             target/screenshots/
           if-no-files-found: ignore
 
-  e2e-with-bugs:
-    name: E2E (with-bugs version, expected to fail)
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    continue-on-error: true
-    env:
-      HEADLESS: "true"
-      BASE_URL: https://with-bugs.practicesoftwaretesting.com
-      API_URL: https://api-with-bugs.practicesoftwaretesting.com
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-
-      - name: Run tests against the bugged version
-        run: ./mvnw -B test
-
-      - name: Publish test report
-        if: always()
-        uses: dorny/test-reporter@v3
-        with:
-          name: E2E results (with-bugs)
-          path: target/surefire-reports/*.xml
-          reporter: java-junit
-          fail-on-error: false
-
-      - name: Upload reports and screenshots
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: e2e-reports-with-bugs
-          path: |
-            target/surefire-reports/
-            target/screenshots/
-          if-no-files-found: ignore
+      - name: Toolshop logs
+        if: failure()
+        working-directory: toolshop-app
+        run: $COMPOSE logs --tail=200
