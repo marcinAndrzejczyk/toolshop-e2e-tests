@@ -52,10 +52,26 @@ jobs:
           echo "Database could not be seeded" && exit 1
 
       - name: Wait for API
-        run: timeout 300 bash -c 'until curl -sf http://localhost:8091/products > /dev/null; do sleep 5; done'
+        run: |
+          for attempt in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8091/products || true)
+            echo "attempt $attempt: GET /products -> $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "API did not become ready, last response:"
+          curl -si http://localhost:8091/products | head -40 || true
+          exit 1
 
       - name: Wait for UI
-        run: timeout 600 bash -c 'until curl -sf http://localhost:4200 > /dev/null; do sleep 5; done'
+        run: |
+          for attempt in $(seq 1 120); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4200 || true)
+            echo "attempt $attempt: GET / -> $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "UI did not become ready" && exit 1
 
       - uses: actions/setup-java@v5
         with:
@@ -73,6 +89,7 @@ jobs:
           name: E2E results
           path: target/surefire-reports/*.xml
           reporter: java-junit
+          fail-on-empty: false
 
       - name: Upload reports and screenshots
         if: always()
@@ -84,7 +101,9 @@ jobs:
             target/screenshots/
           if-no-files-found: ignore
 
-      - name: Toolshop logs
+      - name: Toolshop status and logs
         if: failure()
         working-directory: toolshop-app
-        run: $COMPOSE logs --tail=200
+        run: |
+          $COMPOSE ps -a
+          $COMPOSE logs --tail=100 web laravel-api mariadb angular-ui
